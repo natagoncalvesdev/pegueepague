@@ -1708,7 +1708,7 @@ function gerarPix() {
   renderProdutos();
 
   // GERA O PAYLOAD PIX
-  const pixPayload = gerarPayload(chave, nome, cidade, valor);
+  const pixPayload = gerarPayload(chave, nome, cidade, valor, descricaoPix(itensCompra));
 
   // EXIBE QR CODE
   document.getElementById('qrcode').innerHTML = '';
@@ -1755,11 +1755,24 @@ function copiarPix() {
   });
 }
 
+// Identificador do PIX: quantidade + primeira palavra do nome (ex.: 2xTorrone)
+function descricaoPix(itens) {
+  const texto = itens.map(item => {
+    const primeiro = String(item.nome || '').trim().split(/\s+/)[0] || 'item';
+    const limpo = primeiro.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]/g, '');
+    return `${item.quantidade}x${limpo || 'item'}`;
+  }).join(',');
+  return texto.slice(0, 25) || '***';
+}
+
 // Gerar payload PIX
-function gerarPayload(chave, nome, cidade, valor) {
+function gerarPayload(chave, nome, cidade, valor, txid) {
   function tamanho(str) {
     return (str.length < 10 ? "0" : "") + str.length;
   }
+
+  const referencia = (txid || '***').slice(0, 25);
+  const infoAdicional = "05" + tamanho(referencia) + referencia;
 
   const brcode = 
     "000201" +
@@ -1771,7 +1784,7 @@ function gerarPayload(chave, nome, cidade, valor) {
     "5802BR" +
     "59" + tamanho(nome) + nome +
     "60" + tamanho(cidade) + cidade +
-    "62070503***" +
+    "62" + tamanho(infoAdicional) + infoAdicional +
     "6304";
 
   // Calcula CRC16
